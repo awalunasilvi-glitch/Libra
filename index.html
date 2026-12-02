@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIBRA - Dashboard Admin</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#f3f5f9;color:#263238}
+.sidebar{width:245px;height:100vh;position:fixed;background:#173b57;color:white;padding:24px 15px;overflow-y:auto}
+.logo{text-align:center;font-size:27px;font-weight:bold;margin-bottom:30px}
+.sidebar a{display:block;padding:13px;color:white;text-decoration:none;border-radius:7px;margin-bottom:7px;cursor:pointer}
+.sidebar a:hover,.sidebar a.active{background:#2879a8}
+.main{margin-left:245px;padding:25px}
+.topbar{background:white;padding:20px;border-radius:10px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.topbar h1{font-size:23px;color:#173b57}
+.logout{background:#dc3545;color:white}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:22px}
+.card,.content{background:white;padding:23px;border-radius:10px;box-shadow:0 2px 8px #00000010}
+.card h3{font-size:15px;color:#607d8b;margin-bottom:12px}
+.card h2{font-size:30px;color:#173b57}
+.content{margin-bottom:20px}
+.content h2{color:#173b57;margin-bottom:18px}
+.menu-section{display:none}
+.menu-section.active{display:block}
+label{display:block;font-weight:bold;margin:13px 0 7px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ccd4dc;border-radius:6px;background:white}
+button{padding:10px 15px;border:0;border-radius:6px;cursor:pointer;margin-top:12px}
+.add-button{background:#198754;color:white}
+.edit-button{background:#ffc107;color:#222;margin-right:4px}
+.delete-button{background:#dc3545;color:white}
+.logout{padding:10px 16px;border:0;border-radius:6px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:18px;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #e5e8eb;text-align:left}
+th{background:#173b57;color:white}
+.table-wrapper{overflow-x:auto}
+.search-box{margin-top:20px}
+.cover-preview{margin-top:12px;width:110px;height:145px;object-fit:cover;border-radius:7px;border:1px solid #ddd;display:none}
+.book-cover{width:55px;height:75px;object-fit:cover;border-radius:5px}
+.no-cover{width:55px;height:75px;background:#eaf1f5;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:25px}
+.empty-message{text-align:center;color:#777;padding:20px}
+.badge{padding:4px 10px;border-radius:15px;font-size:12px;font-weight:bold;display:inline-block}
+.badge-pending{background:#fff3cd;color:#856404}
+.badge-approved{background:#d1e7dd;color:#0f5132}
+.badge-returned{background:#e2e3e5;color:#41464b}
+.badge-rejected{background:#f8d7da;color:#842029}
+@media(max-width:800px){
+.sidebar{width:100%;height:auto;position:relative}
+.logo{margin-bottom:15px}
+.sidebar a{display:inline-block;padding:10px;font-size:13px}
+.main{margin-left:0;padding:14px}
+.cards{grid-template-columns:1fr}
+.topbar{align-items:flex-start;flex-direction:column}
+.content{padding:16px}
+}
+</style>
+</head>
+
+<body>
+
+<script>
+if(localStorage.getItem("libra_session_role")!=="admin"){
+    window.location.href="login.html";
+}
+</script>
+
+<div class="sidebar">
+    <div class="logo">📚 LIBRA</div>
+    <a class="active" onclick="showPage('dashboard',this)">🏠 Dashboard</a>
+    <a onclick="showPage('buku',this)">📚 Kelola Buku</a>
+    <a onclick="showPage('kategori',this)">📁 Kategori</a>
+    <a onclick="showPage('pengguna',this)">👥 Pengguna</a>
+    <a onclick="showPage('peminjaman',this)">📖 Peminjaman</a>
+    <a onclick="showPage('pengumuman',this)">📢 Pengumuman</a>
+</div>
+
+<div class="main">
+
+<div class="topbar">
+    <h1>Dashboard Admin LIBRA</h1>
+    <button class="logout" onclick="logout()">Keluar</button>
+</div>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="menu-section active">
+    <div class="content">
+        <h2>Selamat Datang di LIBRA</h2>
+        <p>Sistem Informasi Perpustakaan Digital.</p>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <h3>📚 Total Buku</h3>
+            <h2 id="totalBuku">0</h2>
+        </div>
+        <div class="card">
+            <h3>👥 Total Pengguna</h3>
+            <h2 id="totalPengguna">0</h2>
+        </div>
+        <div class="card">
+            <h3>📖 Peminjaman Aktif</h3>
+            <h2 id="totalPeminjaman">0</h2>
+        </div>
+    </div>
+</section>
+
+<!-- KELOLA BUKU -->
+<section id="buku" class="menu-section">
+<div class="content">
+    <h2>📚 Kelola Buku</h2>
+
+    <form id="bookForm">
+        <label>Judul Buku</label>
+        <input type="text" id="bookTitle" required placeholder="Masukkan judul buku">
+
+        <label>Penulis</label>
+        <input type="text" id="bookAuthor" required placeholder="Masukkan nama penulis">
+
+        <label>Kategori</label>
+        <input type="text" id="bookCategory" required placeholder="Contoh: Novel">
+
+        <label>Stok</label>
+        <input type="number" id="bookStock" min="0" step="1" required placeholder="Jumlah stok">
+
+        <label>Upload Sampul Buku</label>
+        <input type="file" id="bookCoverFile" accept="image/*">
+
+        <label>Atau masukkan Link Gambar Sampul</label>
+        <input type="url" id="bookCoverUrl" placeholder="https://contoh.com/sampul.jpg">
+
+        <img id="coverPreview" class="cover-preview" alt="Pratinjau sampul">
+
+        <p style="font-size:12px;color:#777;margin-top:8px">
+            Jika upload dan link sama-sama diisi, gambar upload akan digunakan.
+        </p>
+
+        <button class="add-button" type="submit">+ Tambah Buku</button>
+    </form>
+
+    <div class="search-box">
+        <label for="searchBook">🔍 Cari Buku</label>
+        <input type="text" id="searchBook" placeholder="Cari judul, penulis, atau kategori...">
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sampul</th>
+                    <th>Judul</th>
+                    <th>Penulis</th>
+                    <th>Kategori</th>
+                    <th>Stok</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="bookTable"></tbody>
+        </table>
+    </div>
+</div>
+</section>
+
+<!-- KATEGORI -->
+<section id="kategori" class="menu-section">
+<div class="content">
+    <h2>📁 Kelola Kategori</h2>
+    <label>Nama Kategori</label>
+    <input type="text" id="categoryName" placeholder="Masukkan kategori">
+    <button class="add-button" onclick="addCategory()">Tambah Kategori</button>
+
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Nama Kategori</th><th>Aksi</th></tr></thead>
+            <tbody id="categoryList"></tbody>
+        </table>
+    </div>
+</div>
+</section>
+
+<!-- PENGGUNA -->
+<section id="pengguna" class="menu-section">
+<div class="content">
+    <h2>👥 Data Pengguna</h2>
+    <label>Nama Pengguna</label>
+    <input type="text" id="userName" placeholder="Nama pengguna">
+    <label>Email</label>
+    <input type="email" id="userEmail" placeholder="Email pengguna">
+    <button class="add-button" onclick="addUser()">Tambah Pengguna</button>
+
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Nama</th><th>Email</th><th>Aksi</th></tr></thead>
+            <tbody id="userTable"></tbody>
+        </table>
+    </div>
+</div>
+</section>
+
+<!-- PEMINJAMAN -->
+<section id="peminjaman" class="menu-section">
+<div class="content">
+    <h2>📖 Data Peminjaman & Persetujuan</h2>
+    <label>Nama Peminjam (Manual)</label>
+    <input type="text" id="borrower" placeholder="Nama peminjam">
+    <label>Judul Buku</label>
+    <select id="borrowedBook">
+        <option value="">Pilih Buku</option>
+    </select>
+    <button class="add-button" onclick="addLoan()">Tambah Peminjaman</button>
+
+    <div class="table-wrapper">
+        <table>
+            <thead><tr><th>Peminjam</th><th>Buku</th><th>Tanggal / Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="loanTable"></tbody>
+        </table>
+    </div>
+</div>
+</section>
+
+<!-- PENGUMUMAN -->
+<section id="pengumuman" class="menu-section">
+<div class="content">
+    <h2>📢 Pengumuman Perpustakaan</h2>
+    <label>Tulis Pengumuman</label>
+    <textarea id="announcement" rows="5" placeholder="Tuliskan pengumuman..."></textarea>
+    <button class="add-button" onclick="saveAnnouncement()">Simpan Pengumuman</button>
+    <h3 style="margin-top:25px">Pengumuman Saat Ini</h3>
+    <p id="savedAnnouncement" style="margin-top:12px;white-space:pre-wrap"></p>
+</div>
+</section>
+
+</div>
+
+<script>
+// ==================================
+// PENYIMPANAN DATA
+// ==================================
+
+function getData(key){
+    return JSON.parse(localStorage.getItem("libra_"+key)) || [];
+}
+
+function saveData(key,data){
+    localStorage.setItem("libra_"+key,JSON.stringify(data));
+}
+
+// ==================================
+// FUNGSI UMUM
+// ==================================
+
+function escapeHTML(value){
+    return String(value ?? "").replace(/[&<>"']/g,char=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    })[char]);
+}
+
+function safeCover(value){
+    const src=String(value || "").trim();
+
+    if(src.startsWith("data:image/")) return src;
+
+    try{
+        const url=new URL(src);
+        if(url.protocol==="http:" || url.protocol==="https:") return url.href;
+    }catch(error){}
+
+    return "";
+}
+
+function coverHTML(value){
+    const src=safeCover(value);
+
+    if(!src){
+        return '<div class="no-cover">📚</div>';
+    }
+
+    return `<img class="book-cover" src="${escapeHTML(src)}" alt="Sampul buku">`;
+}
+
+// ==================================
+// KOMPRESI GAMBAR UPLOAD
+// ==================================
+
+function compressImage(file){
+    return new Promise((resolve,reject)=>{
+        if(!file.type.startsWith("image/")){
+            reject(new Error("File harus berupa gambar."));
+            return;
+        }
+
+        const reader=new FileReader();
+
+        reader.onload=function(event){
+            const image=new Image();
+
+            image.onload=function(){
+                const maxWidth=700;
+                const maxHeight=1000;
+
+                let width=image.width;
+                let height=image.height;
+
+                const scale=Math.min(
+                    1,
+                    maxWidth/width,
+                    maxHeight/height
+                );
+
+                width=Math.round(width*scale);
+                height=Math.round(height*scale);
+
+                const canvas=document.createElement("canvas");
+                canvas.width=width;
+                canvas.height=height;
+
+                const context=canvas.getContext("2d");
+                context.drawImage(image,0,0,width,height);
+
+                resolve(canvas.toDataURL("image/jpeg",0.78));
+            };
+
+            image.onerror=()=>reject(new Error("Gambar tidak dapat dibaca."));
+            image.src=event.target.result;
+        };
+
+        reader.onerror=()=>reject(new Error("Gagal membaca file gambar."));
+        reader.readAsDataURL(file);
+    });
+}
+
+// ==================================
+// PRATINJAU SAMPUL
+// ==================================
+
+const coverFileInput=document.getElementById("bookCoverFile");
+const coverUrlInput=document.getElementById("bookCoverUrl");
+const coverPreview=document.getElementById("coverPreview");
+
+coverFileInput.addEventListener("change",function(){
+    const file=this.files[0];
+
+    if(!file){
+        coverPreview.style.display="none";
+        return;
+    }
+
+    if(!file.type.startsWith("image/")){
+        alert("Pilih file gambar yang benar.");
+        this.value="";
+        return;
+    }
+
+    const reader=new FileReader();
+
+    reader.onload=function(event){
+        coverPreview.src=event.target.result;
+        coverPreview.style.display="block";
+    };
+
+    reader.readAsDataURL(file);
+});
+
+coverUrlInput.addEventListener("input",function(){
+    if(coverFileInput.files.length) return;
+
+    const url=safeCover(this.value);
+
+    if(url){
+        coverPreview.src=url;
+        coverPreview.style.display="block";
+    }else{
+        coverPreview.style.display="none";
+    }
+});
+
+// ==================================
+// DATA CONTOH BUKU
+// ==================================
+
+function loadSampleBooks(){
+    let books=getData("books");
+
+    if(books.length===0){
+        books=[
+            {id:1,title:"Laskar Pelangi",author:"Andrea Hirata",category:"Novel",stock:10,cover:""},
+            {id:2,title:"Bumi",author:"Tere Liye",category:"Fantasi",stock:8,cover:""},
+            {id:3,title:"Atomic Habits",author:"James Clear",category:"Pengembangan Diri",stock:5,cover:""}
+        ];
+
+        saveData("books",books);
+    }
+}
+
+// ==================================
+// NAVIGASI
+// ==================================
+
+function showPage(page,element){
+    document.querySelectorAll(".menu-section").forEach(section=>{
+        section.classList.remove("active");
+    });
+
+    document.getElementById(page).classList.add("active");
+
+    document.querySelectorAll(".sidebar a").forEach(link=>{
+        link.classList.remove("active");
+    });
+
+    if(element) element.classList.add("active");
+
+    if(page==="peminjaman") renderLoans();
+    if(page==="buku") renderBooks();
+    if(page==="dashboard") updateDashboard();
+}
+
+function logout(){
+    if(confirm("Yakin ingin keluar?")){
+        localStorage.removeItem("libra_session_role");
+        localStorage.removeItem("libra_session_email");
+        window.location.href="login.html";
+    }
+}
+
+// ==================================
+// TAMBAH BUKU
+// ==================================
+
+document.getElementById("bookForm").addEventListener("submit",async function(event){
+    event.preventDefault();
+
+    const books=getData("books");
+
+    const title=document.getElementById("bookTitle").value.trim();
+    const author=document.getElementById("bookAuthor").value.trim();
+    const category=document.getElementById("bookCategory").value.trim();
+    const stock=Number(document.getElementById("bookStock").value);
+    const file=coverFileInput.files[0];
+    const imageUrl=coverUrlInput.value.trim();
+
+    if(!title || !author || !category || !Number.isInteger(stock) || stock<0){
+        alert("Periksa kembali data buku.");
+        return;
+    }
+
+    let cover="";
+
+    try{
+        if(file){
+            cover=await compressImage(file);
+        }else if(imageUrl){
+            cover=safeCover(imageUrl);
+
+            if(!cover){
+                alert("Link gambar harus menggunakan alamat HTTP atau HTTPS yang benar.");
+                return;
+            }
+        }
+    }catch(error){
+        alert(error.message);
+        return;
+    }
+
+    books.push({
+        id:Date.now(),
+        title,
+        author,
+        category,
+        stock,
+        cover
+    });
+
+    try{
+        saveData("books",books);
+    }catch(error){
+        books.pop();
+        alert("Penyimpanan penuh. Coba gunakan gambar yang lebih kecil.");
+        return;
+    }
+
+    this.reset();
+    coverPreview.style.display="none";
+
+    renderBooks();
+    updateDashboard();
+
+    alert("Buku berhasil ditambahkan!");
+});
+
+// ==================================
+// TAMPILKAN BUKU DAN PENCARIAN
+// ==================================
+
+function renderBooks(){
+    const books=getData("books");
+    const table=document.getElementById("bookTable");
+    const keyword=document.getElementById("searchBook").value.toLowerCase().trim();
+
+    const filtered=books.filter(book=>
+        String(book.title || "").toLowerCase().includes(keyword) ||
+        String(book.author || "").toLowerCase().includes(keyword) ||
+        String(book.category || "").toLowerCase().includes(keyword)
+    );
+
+    table.innerHTML="";
+
+    if(filtered.length===0){
+        table.innerHTML='<tr><td colspan="6" class="empty-message">Buku tidak ditemukan.</td></tr>';
+    }
+
+    filtered.forEach(book=>{
+        table.innerHTML+=`
+            <tr>
+                <td>${coverHTML(book.cover)}</td>
+                <td>${escapeHTML(book.title)}</td>
+                <td>${escapeHTML(book.author)}</td>
+                <td>${escapeHTML(book.category)}</td>
+                <td>${Number(book.stock)||0}</td>
+                <td>
+                    <button class="edit-button" onclick="editBook(${book.id})">Edit</button>
+                    <button class="delete-button" onclick="deleteBook(${book.id})">Hapus</button>
+                </td>
+            </tr>
+        `;
+    });
+
+    updateBookOptions();
+}
+
+document.getElementById("searchBook").addEventListener("input",renderBooks);
+
+// ==================================
+// EDIT BUKU
+// ==================================
+
+function editBook(id){
+    const books=getData("books");
+    const index=books.findIndex(book=>book.id===id);
+
+    if(index===-1) return;
+
+    const book=books[index];
+
+    const title=prompt("Judul buku:",book.title);
+    if(title===null) return;
+
+    const author=prompt("Penulis:",book.author);
+    if(author===null) return;
+
+    const category=prompt("Kategori:",book.category);
+    if(category===null) return;
+
+    const stock=prompt("Stok:",book.stock);
+    if(stock===null) return;
+
+    const newCover=prompt("Link sampul baru (kosongkan jika tidak diubah):","");
+
+    if(
+        !title.trim() ||
+        !author.trim() ||
+        !category.trim() ||
+        stock.trim()==="" ||
+        !Number.isInteger(Number(stock)) ||
+        Number(stock)<0
+    ){
+        alert("Data buku tidak valid.");
+        return;
+    }
+
+    let cover=book.cover || "";
+
+    if(newCover && newCover.trim()){
+        cover=safeCover(newCover);
+
+        if(!cover){
+            alert("Link sampul tidak valid.");
+            return;
+        }
+    }
+
+    books[index]={
+        ...book,
+        title:title.trim(),
+        author:author.trim(),
+        category:category.trim(),
+        stock:Number(stock),
+        cover
+    };
+
+    saveData("books",books);
+    renderBooks();
+    updateDashboard();
+
+    alert("Buku berhasil diperbarui!");
+}
+
+// ==================================
+// HAPUS BUKU
+// ==================================
+
+function deleteBook(id){
+    if(!confirm("Yakin ingin menghapus buku ini?")) return;
+
+    const books=getData("books").filter(book=>book.id!==id);
+
+    saveData("books",books);
+    renderBooks();
+    updateDashboard();
+
+    alert("Buku berhasil dihapus!");
+}
+
+// ==================================
+// KATEGORI
+// ==================================
+
+function addCategory(){
+    const input=document.getElementById("categoryName");
+    const name=input.value.trim();
+
+    if(!name){
+        alert("Nama kategori harus diisi.");
+        return;
+    }
+
+    const categories=getData("categories");
+
+    if(categories.some(item=>item.toLowerCase()===name.toLowerCase())){
+        alert("Kategori sudah tersedia.");
+        return;
+    }
+
+    categories.push(name);
+    saveData("categories",categories);
+
+    input.value="";
+    renderCategories();
+
+    alert("Kategori berhasil ditambahkan!");
+}
+
+function renderCategories(){
+    const categories=getData("categories");
+    const table=document.getElementById("categoryList");
+
+    table.innerHTML="";
+
+    if(categories.length===0){
+        table.innerHTML='<tr><td colspan="2" class="empty-message">Belum ada kategori.</td></tr>';
+    }
+
+    categories.forEach((category,index)=>{
+        table.innerHTML+=`
+            <tr>
+                <td>${escapeHTML(category)}</td>
+                <td><button class="delete-button" onclick="deleteCategory(${index})">Hapus</button></td>
+            </tr>
+        `;
+    });
+}
+
+function deleteCategory(index){
+    if(!confirm("Hapus kategori ini?")) return;
+
+    const categories=getData("categories");
+    categories.splice(index,1);
+
+    saveData("categories",categories);
+    renderCategories();
+}
+
+// ==================================
+// PENGGUNA
+// ==================================
+
+function addUser(){
+    const name=document.getElementById("userName").value.trim();
+    const email=document.getElementById("userEmail").value.trim();
+
+    if(!name || !email){
+        alert("Nama dan email harus diisi.");
+        return;
+    }
+
+    const users=getData("users");
+
+    if(users.some(user=>String(user.email).toLowerCase()===email.toLowerCase())){
+        alert("Email sudah terdaftar.");
+        return;
+    }
+
+    users.push({id:Date.now(),name,email});
+    saveData("users",users);
+
+    document.getElementById("userName").value="";
+    document.getElementById("userEmail").value="";
+
+    renderUsers();
+    updateDashboard();
+
+    alert("Pengguna berhasil ditambahkan!");
+}
+
+function renderUsers(){
+    const users=getData("users");
+    const table=document.getElementById("userTable");
+
+    table.innerHTML="";
+
+    if(users.length===0){
+        table.innerHTML='<tr><td colspan="3" class="empty-message">Belum ada pengguna.</td></tr>';
+    }
+
+    users.forEach(user=>{
+        table.innerHTML+=`
+            <tr>
+                <td>${escapeHTML(user.name || user.nama || "")}</td>
+                <td>${escapeHTML(user.email || "")}</td>
+                <td><button class="delete-button" onclick="deleteUser(${user.id})">Hapus</button></td>
+            </tr>
+        `;
+    });
+}
+
+function deleteUser(id){
+    if(!confirm("Hapus pengguna ini?")) return;
+
+    saveData("users",getData("users").filter(user=>user.id!==id));
+
+    renderUsers();
+    updateDashboard();
+}
+
+// ==================================
+// PEMINJAMAN & PERSETUJUAN ADMIN
+// ==================================
+
+function updateBookOptions(){
+    const select=document.getElementById("borrowedBook");
+    const selected=select.value;
+
+    select.innerHTML='<option value="">Pilih Buku</option>';
+
+    getData("books").forEach(book=>{
+        if(Number(book.stock)>0){
+            select.innerHTML+=`
+                <option value="${book.id}">${escapeHTML(book.title)}</option>
+            `;
+        }
+    });
+
+    if(Array.from(select.options).some(option=>option.value===selected)){
+        select.value=selected;
+    }
+}
+
+function addLoan(){
+    const borrower=document.getElementById("borrower").value.trim();
+    const bookId=Number(document.getElementById("borrowedBook").value);
+
+    const books=getData("books");
+    const book=books.find(item=>item.id===bookId);
+
+    if(!borrower || !book){
+        alert("Masukkan nama peminjam dan pilih buku.");
+        return;
+    }
+
+    if(book.stock<=0){
+        alert("Stok buku habis.");
+        return;
+    }
+
+    book.stock--;
+
+    const today=new Date();
+    const dueDate=new Date();
+    dueDate.setDate(today.getDate()+7);
+
+    const loans=getData("loans");
+
+    loans.unshift({
+        id:Date.now(),
+        borrower,
+        bookId:book.id,
+        bookTitle:book.title,
+        status:"Dipinjam",
+        date:today.toLocaleDateString("id-ID"),
+        dueDate:dueDate.toLocaleDateString("id-ID")
+    });
+
+    saveData("books",books);
+    saveData("loans",loans);
+
+    document.getElementById("borrower").value="";
+    document.getElementById("borrowedBook").value="";
+
+    renderBooks();
+    renderLoans();
+    updateDashboard();
+
+    alert("Peminjaman berhasil dicatat!");
+}
+
+function renderLoans(){
+    const loans=getData("loans");
+    const table=document.getElementById("loanTable");
+
+    table.innerHTML="";
+
+    if(loans.length===0){
+        table.innerHTML='<tr><td colspan="5" class="empty-message">Belum ada peminjaman.</td></tr>';
+        return;
+    }
+
+    loans.forEach(loan=>{
+        const borrowerName=loan.borrower || loan.name || loan.userEmail || "-";
+        const borrowerEmail=loan.userEmail ? `<br><small style="color:#666">${escapeHTML(loan.userEmail)}</small>` : "";
+        const bookName=loan.bookTitle || loan.book || "-";
+        const status=loan.status || "Dipinjam";
+
+        let badgeClass="badge-approved";
+        if(status==="Menunggu Konfirmasi" || status==="Menunggu persetujuan") badgeClass="badge-pending";
+        if(status==="Dikembalikan") badgeClass="badge-returned";
+        if(status==="Ditolak") badgeClass="badge-rejected";
+
+        let actionButtons="";
+        if(status==="Menunggu Konfirmasi" || status==="Menunggu persetujuan"){
+            actionButtons=`
+                <button class="add-button" style="margin-top:0;margin-right:4px" onclick="approveLoan('${loan.id}')">Setujui</button>
+                <button class="delete-button" style="margin-top:0" onclick="rejectLoan('${loan.id}')">Tolak</button>
+            `;
+        } else if(status==="Dipinjam"){
+            actionButtons=`<button class="edit-button" style="margin-top:0" onclick="returnBook('${loan.id}')">Kembalikan</button>`;
+        } else {
+            actionButtons=`<span style="color:#777">Selesai</span>`;
+        }
+
+        table.innerHTML+=`
+            <tr>
+                <td><strong>${escapeHTML(borrowerName)}</strong>${borrowerEmail}</td>
+                <td>${escapeHTML(bookName)}</td>
+                <td>${escapeHTML(loan.date || "-")} s/d ${escapeHTML(loan.dueDate || "-")}</td>
+                <td><span class="badge ${badgeClass}">${escapeHTML(status)}</span></td>
+                <td>${actionButtons}</td>
+            </tr>
+        `;
+    });
+}
+
+function approveLoan(id){
+    const loans=getData("loans");
+    const index=loans.findIndex(loan=>String(loan.id)===String(id));
+    if(index===-1) return;
+
+    const books=getData("books");
+    const bookIndex=books.findIndex(b=>
+        String(b.id)===String(loans[index].bookId) || 
+        String(b.title).toLowerCase()===String(loans[index].bookTitle).toLowerCase()
+    );
+
+    if(bookIndex===-1 || Number(books[bookIndex].stock)<=0){
+        alert("Stok buku tidak mencukupi untuk disetujui!");
+        return;
+    }
+
+    if(!confirm(`Setujui peminjaman buku "${loans[index].bookTitle}"? Stok akan otomatis berkurang 1.`)) return;
+
+    books[bookIndex].stock=Number(books[bookIndex].stock)-1;
+    loans[index].status="Dipinjam";
+
+    saveData("books",books);
+    saveData("loans",loans);
+
+    renderBooks();
+    renderLoans();
+    updateDashboard();
+
+    alert("Peminjaman disetujui dan stok buku berkurang!");
+}
+
+function rejectLoan(id){
+    const loans=getData("loans");
+    const index=loans.findIndex(loan=>String(loan.id)===String(id));
+    if(index===-1) return;
+
+    if(!confirm(`Tolak pengajuan peminjaman buku "${loans[index].bookTitle}"?`)) return;
+
+    loans[index].status="Ditolak";
+    saveData("loans",loans);
+
+    renderLoans();
+    updateDashboard();
+
+    alert("Pengajuan peminjaman ditolak.");
+}
+
+function returnBook(id){
+    const loans=getData("loans");
+    const index=loans.findIndex(loan=>String(loan.id)===String(id));
+
+    if(index===-1 || loans[index].status==="Dikembalikan") return;
+
+    if(!confirm("Catat pengembalian buku? Stok akan bertambah kembali.")) return;
+
+    const books=getData("books");
+    const book=books.find(item=>
+        String(item.id)===String(loans[index].bookId) || 
+        String(item.title).toLowerCase()===String(loans[index].bookTitle).toLowerCase()
+    );
+
+    if(book){
+        book.stock=Number(book.stock)+1;
+        saveData("books",books);
+    }
+
+    loans[index].status="Dikembalikan";
+    saveData("loans",loans);
+
+    renderBooks();
+    renderLoans();
+    updateDashboard();
+
+    alert("Buku berhasil dikembalikan!");
+}
+
+// ==================================
+// PENGUMUMAN
+// ==================================
+
+function saveAnnouncement(){
+    const text=document.getElementById("announcement").value.trim();
+
+    localStorage.setItem("libra_announcement",text);
+
+    renderAnnouncement();
+    alert("Pengumuman berhasil disimpan!");
+}
+
+function renderAnnouncement(){
+    const text=localStorage.getItem("libra_announcement") || "";
+
+    document.getElementById("announcement").value=text;
+    document.getElementById("savedAnnouncement").textContent=text || "Belum ada pengumuman.";
+}
+
+// ==================================
+// DASHBOARD
+// ==================================
+
+function updateDashboard(){
+    document.getElementById("totalBuku").textContent=getData("books").length;
+    document.getElementById("totalPengguna").textContent=getData("users").length;
+    document.getElementById("totalPeminjaman").textContent=
+        getData("loans").filter(loan=>loan.status==="Dipinjam").length;
+}
+
+// ==================================
+// JALANKAN APLIKASI
+// ==================================
+
+loadSampleBooks();
+renderBooks();
+renderCategories();
+renderUsers();
+renderLoans();
+renderAnnouncement();
+updateDashboard();
+
+</script>
+</body>
+</html>

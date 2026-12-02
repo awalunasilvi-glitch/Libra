@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tes Database LIBRA</title>
+</head>
+<body>
+    <h2>Tes Database LIBRA</h2>
+    <p id="hasil">Sedang membaca database...</p>
+    <div id="daftarBuku"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+
+    <script>
+        async function tesDatabase() {
+            const hasil = document.getElementById("hasil");
+            const daftarBuku = document.getElementById("daftarBuku");
+
+            try {
+                const { data, error } = await window.libraSupabase
+                    .from("libra_books")
+                    .select("id, title, author, category, stock");
+
+                if (error) throw error;
+
+                hasil.style.color = "green";
+                hasil.textContent =
+                    "Koneksi berhasil! Jumlah buku: " + data.length;
+
+                if (data.length === 0) {
+                    daftarBuku.textContent =
+                        "Belum ada buku yang terbaca.";
+                    return;
+                }
+
+                daftarBuku.innerHTML = data.map(buku => `
+                    <hr>
+                    <h3>${buku.title}</h3>
+                    <p>Penulis: ${buku.author}</p>
+                    <p>Kategori: ${buku.category || "-"}</p>
+                    <p>Stok: ${buku.stock}</p>
+                `).join("");
+
+            } catch (error) {
+                hasil.style.color = "red";
+                hasil.textContent = "GAGAL: " + error.message;
+                console.error(error);
+            }
+        }
+
+        tesDatabase();
+    </script>
+</body>
+</html>

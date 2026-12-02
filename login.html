@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login LIBRA</title>
+    <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+    <div class="login-container">
+
+        <h1>📚 LIBRA</h1>
+        <h2>Perpustakaan Digital</h2>
+        <p>Silakan masuk ke akun Anda</p>
+
+        <div class="role">
+            <button type="button" id="adminTab"
+                class="active" onclick="chooseRole('admin')">
+                ADMIN
+            </button>
+
+            <button type="button" id="userTab"
+                onclick="chooseRole('user')">
+                PENGGUNA
+            </button>
+        </div>
+
+        <form id="loginForm">
+
+            <label>Email</label>
+            <input type="email" id="email"
+                placeholder="Masukkan email" required>
+
+            <label>Password</label>
+            <input type="password" id="password"
+                placeholder="Masukkan password" required>
+
+            <button type="submit" class="login-button">
+                LOGIN
+            </button>
+
+            <p id="message"></p>
+        </form>
+
+        <div id="registerArea" hidden>
+            <p>Belum memiliki akun?</p>
+            <button class="register-button"
+                onclick="showRegister()" type="button">
+                DAFTAR SEKARANG
+            </button>
+        </div>
+
+        <div id="registerForm" hidden>
+            <h3>Daftar Pengguna</h3>
+
+            <input type="text" id="regName"
+                placeholder="Nama lengkap">
+
+            <input type="email" id="regEmail"
+                placeholder="Email">
+
+            <input type="password" id="regPassword"
+                placeholder="Password minimal 6 karakter">
+
+            <button class="login-button" type="button"
+                onclick="registerUser()">
+                DAFTAR
+            </button>
+
+            <button class="register-button" type="button"
+                onclick="hideRegister()">
+                KEMBALI
+            </button>
+        </div>
+
+        <p class="footer">LIBRA © 2026</p>
+
+    </div>
+
+    <script src="auth.js"></script>
+</body>
+</html>
